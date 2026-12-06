@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Track list</title>
-<meta name="description" content="Search every track in the DJ's collection">
+<title>Track library</title>
+<meta name="description" content="Search every track in the DJ library">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎵</text></svg>">
 <style>
   :root {
@@ -72,7 +72,7 @@
 </head>
 <body>
 <header>
-  <h1 id="title">Track <span>list</span></h1>
+  <h1 id="title">Track <span>library</span></h1>
   <div class="sub" id="sub">Loading…</div>
 </header>
 
@@ -207,7 +207,7 @@ fetch("songs.json?v=" + Date.now())
   .then((r) => r.json())
   .then((data) => {
     all = data.tracks.map((t) => ({ ...t, _s: norm(`${t.a} ${t.t}`) }));
-    const title = data.title || "Track list";
+    const title = data.title || "Track library";
     document.title = title;
     const parts = title.split(" ");
     $("title").innerHTML = parts.length > 1 ? `${esc(parts.slice(0, -1).join(" "))} <span>${esc(parts.at(-1))}</span>` : esc(title);

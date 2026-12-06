@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Track list</title>
+<meta name="description" content="Search every track in the DJ's collection">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎵</text></svg>">
+<style>
+  :root {
+    --bg: #0e0e11;
+    --panel: #17171c;
+    --line: #26262e;
+    --text: #ececf1;
+    --muted: #8b8b98;
+    --accent: #ff2d3d;
+    --accent-soft: rgba(255, 45, 61, .14);
+    --radius: 12px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text);
+    font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  a { color: var(--accent); }
+
+  header { padding: 28px 16px 8px; max-width: 980px; margin: 0 auto; }
+  h1 { margin: 0; font-size: clamp(26px, 5vw, 40px); font-weight: 900; letter-spacing: -.5px; }
+  h1 span { color: var(--accent); }
+  .sub { color: var(--muted); margin-top: 4px; font-size: 14px; }
+
+  .controls { position: sticky; top: 0; z-index: 5; background: linear-gradient(var(--bg) 85%, transparent);
+    padding: 12px 16px 14px; max-width: 980px; margin: 0 auto; }
+  .search { position: relative; }
+  .search input { width: 100%; padding: 14px 44px 14px 46px; font-size: 17px; color: var(--text);
+    background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); outline: none; }
+  .search input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .search svg { position: absolute; left: 15px; top: 50%; transform: translateY(-50%); width: 20px; height: 20px; color: var(--muted); }
+  .search button { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); border: 0; background: none;
+    color: var(--muted); font-size: 22px; cursor: pointer; padding: 4px 8px; display: none; }
+  .search.has-text button { display: block; }
+
+  .row2 { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; align-items: center; }
+  select, .bpm input { background: var(--panel); color: var(--text); border: 1px solid var(--line);
+    border-radius: 9px; padding: 8px 10px; font-size: 14px; }
+  .bpm { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 14px; }
+  .bpm input { width: 74px; }
+  .count { margin-left: auto; color: var(--muted); font-size: 14px; white-space: nowrap; }
+
+  main { max-width: 980px; margin: 0 auto; padding: 0 16px 60px; }
+  .list { border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; background: var(--panel); }
+  .track { display: grid; grid-template-columns: 1fr auto; gap: 2px 14px; padding: 11px 14px; border-top: 1px solid var(--line); }
+  .track:first-child { border-top: 0; }
+  .track:hover { background: #1c1c23; }
+  .title { font-weight: 650; overflow-wrap: anywhere; }
+  .artist { color: var(--muted); font-size: 14px; overflow-wrap: anywhere; grid-column: 1; }
+  .meta { grid-row: 1 / span 2; grid-column: 2; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+  .pill { font-size: 12px; padding: 2px 8px; border-radius: 999px; background: #22222a; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .pill.bpm-p { color: var(--text); }
+  .pill.new { background: var(--accent-soft); color: var(--accent); font-weight: 700; }
+  mark { background: var(--accent-soft); color: var(--accent); border-radius: 3px; padding: 0 1px; }
+
+  .empty, .loading { padding: 40px 16px; text-align: center; color: var(--muted); }
+  .more { display: block; margin: 16px auto 0; padding: 10px 18px; border-radius: 9px; border: 1px solid var(--line);
+    background: var(--panel); color: var(--text); cursor: pointer; font-size: 14px; }
+  footer { text-align: center; color: var(--muted); font-size: 13px; padding: 10px 16px 30px; }
+
+  @media (max-width: 560px) {
+    .track { grid-template-columns: 1fr; }
+    .meta { grid-row: auto; grid-column: 1; justify-content: flex-start; margin-top: 4px; }
+    .count { width: 100%; margin-left: 0; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="title">Track <span>list</span></h1>
+  <div class="sub" id="sub">Loading…</div>
+</header>
+
+<div class="controls">
+  <label class="search" id="searchWrap">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <input id="q" type="text" enterkeyhint="search" placeholder="Search artist or track…" autocomplete="off" spellcheck="false" autofocus>
+    <button id="clear" type="button" aria-label="Clear">×</button>
+  </label>
+  <div class="row2">
+    <select id="sort" aria-label="Sort">
+      <option value="artist">Artist A–Z</option>
+      <option value="title">Title A–Z</option>
+      <option value="new">Newest added</option>
+      <option value="bpm">BPM</option>
+    </select>
+    <span class="bpm">BPM
+      <input id="bmin" type="number" inputmode="numeric" placeholder="min" min="0" max="400">–
+      <input id="bmax" type="number" inputmode="numeric" placeholder="max" min="0" max="400">
+    </span>
+    <span class="count" id="count"></span>
+  </div>
+</div>
+
+<main>
+  <div class="list" id="list"><div class="loading">Loading tracks…</div></div>
+  <button class="more" id="more" hidden>Show more</button>
+</main>
+<footer id="foot"></footer>
+
+<script>
+const PAGE = 150;
+const NEW_DAYS = 30;
+let all = [], view = [], shown = 0;
+
+const $ = (id) => document.getElementById(id);
+const norm = (s) => (s || "").toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g, "");
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const fmtDur = (d) => d ? `${Math.floor(d / 60)}:${String(d % 60).padStart(2, "0")}` : "";
+
+function highlight(text, terms) {
+  let out = esc(text);
+  if (!terms.length) return out;
+  const n = norm(text);
+  // markera träffar utan att förstöra åäö: jämför i normaliserad text, klipp i originalet
+  const marks = [];
+  for (const t of terms) {
+    let i = n.indexOf(t);
+    while (i !== -1) { marks.push([i, i + t.length]); i = n.indexOf(t, i + t.length); }
+  }
+  if (!marks.length || n.length !== text.length) return out;
+  marks.sort((a, b) => a[0] - b[0]);
+  let res = "", pos = 0;
+  for (const [s, e] of marks) {
+    if (s < pos) continue;
+    res += esc(text.slice(pos, s)) + "<mark>" + esc(text.slice(s, e)) + "</mark>";
+    pos = e;
+  }
+  return res + esc(text.slice(pos));
+}
+
+function apply() {
+  const q = norm($("q").value).trim();
+  $("searchWrap").classList.toggle("has-text", q.length > 0);
+  const terms = q.split(/\s+/).filter(Boolean);
+  const bmin = Number($("bmin").value) || 0;
+  const bmax = Number($("bmax").value) || 0;
+
+  view = all.filter((t) => {
+    if (terms.length && !terms.every((w) => t._s.includes(w))) return false;
+    if (bmin && !(t.b >= bmin)) return false;
+    if (bmax && !(t.b <= bmax)) return false;
+    return true;
+  });
+
+  const sort = $("sort").value;
+  const cmp = (a, b) => a.localeCompare(b, undefined, { sensitivity: "base" });
+  if (sort === "title") view.sort((a, b) => cmp(a.t, b.t) || cmp(a.a, b.a));
+  else if (sort === "new") view.sort((a, b) => b.n - a.n);
+  else if (sort === "bpm") view.sort((a, b) => (a.b || 999) - (b.b || 999) || cmp(a.a, b.a));
+  else view.sort((a, b) => cmp(a.a || "~", b.a || "~") || cmp(a.t, b.t));
+
+  $("count").textContent = view.length === all.length
+    ? `${all.length.toLocaleString("en")} tracks`
+    : `${view.length.toLocaleString("en")} of ${all.length.toLocaleString("en")}`;
+  shown = 0;
+  $("list").innerHTML = "";
+  renderMore(terms);
+}
+
+function renderMore(terms = norm($("q").value).trim().split(/\s+/).filter(Boolean)) {
+  const list = $("list");
+  if (!view.length) {
+    list.innerHTML = `<div class="empty">No tracks found. Try fewer words${$("bmin").value || $("bmax").value ? " or clear the BPM filter" : ""}.</div>`;
+    $("more").hidden = true;
+    return;
+  }
+  const now = Date.now();
+  const frag = document.createDocumentFragment();
+  for (const t of view.slice(shown, shown + PAGE)) {
+    const el = document.createElement("div");
+    el.className = "track";
+    const pills = [];
+    if (now - t.n < NEW_DAYS * 864e5) pills.push(`<span class="pill new">NEW</span>`);
+    if (t.b) pills.push(`<span class="pill bpm-p">${t.b} BPM</span>`);
+    if (t.k) pills.push(`<span class="pill">${esc(t.k)}</span>`);
+    if (t.d) pills.push(`<span class="pill">${fmtDur(t.d)}</span>`);
+    el.innerHTML = `<div class="title">${highlight(t.t, terms)}</div>
+      <div class="artist">${highlight(t.a || "Unknown artist", terms)}${t.y ? ` · ${t.y}` : ""}</div>
+      <div class="meta">${pills.join("")}</div>`;
+    frag.appendChild(el);
+  }
+  shown += PAGE;
+  list.appendChild(frag);
+  $("more").hidden = shown >= view.length;
+}
+
+// Ladda fler automatiskt när man scrollar ner
+new IntersectionObserver((e) => { if (e[0].isIntersecting && !$("more").hidden) renderMore(); }, { rootMargin: "600px" }).observe($("more"));
+$("more").onclick = () => renderMore();
+
+let timer;
+$("q").addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(apply, 120); });
+$("clear").onclick = () => { $("q").value = ""; apply(); $("q").focus(); };
+for (const id of ["sort", "bmin", "bmax"]) $(id).addEventListener("input", apply);
+
+// ?q=... i länken förifyller sökningen (bra för chatt-kommandon)
+const params = new URLSearchParams(location.search);
+if (params.get("q")) $("q").value = params.get("q");
+
+fetch("songs.json?v=" + Date.now())
+  .then((r) => r.json())
+  .then((data) => {
+    all = data.tracks.map((t) => ({ ...t, _s: norm(`${t.a} ${t.t}`) }));
+    const title = data.title || "Track list";
+    document.title = title;
+    const parts = title.split(" ");
+    $("title").innerHTML = parts.length > 1 ? `${esc(parts.slice(0, -1).join(" "))} <span>${esc(parts.at(-1))}</span>` : esc(title);
+    const when = new Date(data.updated).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+    $("sub").textContent = `Every track in the collection · updated ${when}`;
+    $("foot").textContent = `${all.length.toLocaleString("en")} tracks · updates automatically`;
+    apply();
+  })
+  .catch(() => { $("list").innerHTML = `<div class="empty">Couldn't load the track list. Try again in a minute.</div>`; $("sub").textContent = ""; });
+</script>
+</body>
+</html>
